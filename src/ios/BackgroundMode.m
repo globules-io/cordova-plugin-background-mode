@@ -19,6 +19,7 @@ static int ParseHeartRate(NSData *data) {
 
 @interface BackgroundMode ()
 
+@property (nonatomic, assign) BOOL iosAutostart;
 @property (nonatomic, assign) BOOL isEnabled;
 @property (nonatomic, assign) BOOL isActive;
 @property (nonatomic, assign) BOOL isBackground;
@@ -42,13 +43,29 @@ static int ParseHeartRate(NSData *data) {
 
 @implementation BackgroundMode
 
+- (BOOL)readIOSAutostart {
+    NSDictionary *settings = self.commandDelegate.settings;
+    id value = settings[@"backgroundmodeiosautostart"];
+    if (value == nil) value = settings[@"BackgroundModeIOSAutostart"];
+    if (value == nil) return YES;
+    if ([value isKindOfClass:[NSNumber class]]) return [value boolValue];
+    NSString *text = [[[value description] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
+    if ([text isEqualToString:@"false"] || [text isEqualToString:@"no"] || [text isEqualToString:@"0"]) return NO;
+    return YES;
+}
+
 - (void)pluginInitialize {
+    self.iosAutostart = [self readIOSAutostart];
     self.defaults = [NSUserDefaults standardUserDefaults];
     self.settings = [NSMutableDictionary dictionary];
     self.queue = [NSMutableArray array];
     self.pendingEvents = [NSMutableArray array];
     self.bleQueue = dispatch_queue_create("io.globules.backgroundmode.ble", DISPATCH_QUEUE_SERIAL);
     self.isBackground = [UIApplication sharedApplication].applicationState != UIApplicationStateActive;
+    if (!self.iosAutostart) {
+        NSLog(@"%@ IOS_AUTOSTART is false. Leaving the iOS Bluetooth connection to another plugin.", TAG);
+        return;
+    }
     [self loadSession];
 
     NSDictionary *options = @{
@@ -140,6 +157,10 @@ static int ParseHeartRate(NSData *data) {
 }
 
 - (void)startBle:(CDVInvokedUrlCommand*)command {
+    if (!self.iosAutostart) {
+        [self sendError:@"IOS_AUTOSTART is false, so this plugin does not open a Bluetooth connection on iOS." command:command];
+        return;
+    }
     NSString *deviceId = command.arguments.count > 0 ? [command.arguments[0] description] : @"";
     NSString *serviceId = command.arguments.count > 1 ? [command.arguments[1] description] : @"";
     NSString *charId = command.arguments.count > 2 ? [command.arguments[2] description] : @"";

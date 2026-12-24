@@ -12,6 +12,16 @@ This plugin does not read location and does not add `ACCESS_BACKGROUND_LOCATION`
 cordova plugin add https://github.com/globules-io/cordova-plugin-background-mode.git
 ```
 
+If `cordova-plugin-ble-central` already owns the iOS connection (`BLUETOOTH_RESTORE_STATE`), turn off this plugin's iOS Bluetooth startup. Otherwise it creates a second `CBCentralManager` and the two fight over the monitor. Reinstall the plugin after changing the variable.
+
+```xml
+<plugin name="@globules-io/cordova-plugin-background-mode">
+    <variable name="IOS_AUTOSTART" value="false" />
+</plugin>
+```
+
+The default is `true`. With `false`, call `start()` only on Android and keep using ble-central for connect and notifications on both platforms. Do not call `startBle()`.
+
 Call `start` or `startBle` while the app is in the foreground. Android 12 and later rejects a foreground-service start from the background.
 
 ## Heart rate
