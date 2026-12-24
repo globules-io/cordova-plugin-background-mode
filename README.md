@@ -16,7 +16,7 @@ If `cordova-plugin-ble-central` already owns the iOS connection (`BLUETOOTH_REST
 
 ```xml
 <plugin name="@globules-io/cordova-plugin-background-mode">
-    <variable name="IOS_AUTOSTART" value="false" />
+    <variable name="IOS_BLE_AUTOSTART" value="false" />
 </plugin>
 ```
 

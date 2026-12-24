@@ -14,7 +14,7 @@
     </engines>
 
     <!-- Set false when cordova-plugin-ble-central owns the iOS connection. -->
-    <preference name="IOS_AUTOSTART" default="true" />
+    <preference name="IOS_BLE_AUTOSTART" default="true" />
     <platform name="android">
         <preference name="BackgroundModeSticky" default="false"/>
 
@@ -54,7 +54,7 @@
                 <param name="ios-package" value="BackgroundMode" />
                 <param name="onload" value="true" />
             </feature>
-            <preference name="BackgroundModeIOSAutostart" value="$IOS_AUTOSTART" />
+            <preference name="BackgroundModeIOSBleAutostart" value="$IOS_BLE_AUTOSTART" />
         </config-file>
         <config-file target="*-Info.plist" parent="UIBackgroundModes">
             <array>
