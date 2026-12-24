@@ -19,8 +19,8 @@
     under the License.
 */
 
-var exec    = require('cordova/exec'),
-    channel = require('cordova/channel');
+var exec = require('cordova/exec'),
+     channel = require('cordova/channel');
 
 /**
  * Activates the background mode. When activated the application
@@ -29,17 +29,15 @@ var exec    = require('cordova/exec'),
  *
  * @return [ Void ]
  */
-exports.enable = function()
-{
-    if (this.isEnabled())
-        return;
+exports.enable = function () {
+     if (this.isEnabled()) return;
 
-    var fn = function() {
-        exports._isEnabled = true;
-        exports.fireEvent('enable');
-    };
+     var fn = function () {
+          exports._isEnabled = true;
+          exports.fireEvent('enable');
+     };
 
-    cordova.exec(fn, null, 'BackgroundMode', 'enable', []);
+     cordova.exec(fn, null, 'BackgroundMode', 'enable', []);
 };
 
 /**
@@ -48,17 +46,30 @@ exports.enable = function()
  *
  * @return [ Void ]
  */
-exports.disable = function()
-{
-    if (!this.isEnabled())
-        return;
+exports.disable = function (success, failure) {
+     var fn = function () {
+          exports._isEnabled = false;
+          exports.fireEvent('disable');
+          if (success) success();
+     };
 
-    var fn = function() {
-        exports._isEnabled = false;
-        exports.fireEvent('disable');
-    };
+     cordova.exec(fn, failure || null, 'BackgroundMode', 'disable', []);
+};
 
-    cordova.exec(fn, null, 'BackgroundMode', 'disable', []);
+exports.startBle = function (deviceId, serviceUUID, charUUID, success, failure) {
+     cordova.exec(success || null, failure || null, 'BackgroundMode', 'startBle', [deviceId, serviceUUID, charUUID]);
+};
+
+exports.stopBle = function (success, failure) {
+     cordova.exec(success || null, failure || null, 'BackgroundMode', 'stopBle', []);
+};
+
+exports.start = function (success, failure) {
+     cordova.exec(success || null, failure || null, 'BackgroundMode', 'start', []);
+};
+
+exports.stop = function (success, failure) {
+     cordova.exec(success || null, failure || null, 'BackgroundMode', 'stop', []);
 };
 
 /**
@@ -68,13 +79,12 @@ exports.disable = function()
  *
  * @return [ Void ]
  */
-exports.setEnabled = function (enable)
-{
-    if (enable) {
-        this.enable();
-    } else {
-        this.disable();
-    }
+exports.setEnabled = function (enable) {
+     if (enable) {
+          this.enable();
+     } else {
+          this.disable();
+     }
 };
 
 /**
@@ -82,9 +92,8 @@ exports.setEnabled = function (enable)
  *
  * @return [ Object ]
  */
-exports.getDefaults = function()
-{
-    return this._defaults;
+exports.getDefaults = function () {
+     return this._defaults;
 };
 
 /**
@@ -92,9 +101,8 @@ exports.getDefaults = function()
  *
  * @return [ Object ]
  */
-exports.getSettings = function()
-{
-    return this._settings || {};
+exports.getSettings = function () {
+     return this._settings || {};
 };
 
 /**
@@ -104,22 +112,20 @@ exports.getSettings = function()
  *
  * @return [ Void ]
  */
-exports.setDefaults = function (overrides)
-{
-    var defaults = this.getDefaults();
+exports.setDefaults = function (overrides) {
+     var defaults = this.getDefaults();
+     var changed = false;
 
-    for (var key in defaults)
-    {
-        if (overrides.hasOwnProperty(key))
-        {
-            defaults[key] = overrides[key];
-        }
-    }
+     for (var key in defaults) {
+          if (overrides && overrides.hasOwnProperty(key)) {
+               defaults[key] = overrides[key];
+               changed = true;
+          }
+     }
 
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundMode', 'configure', [defaults, false]);
-    }
+     if (changed && (this._isAndroid || this._isIos)) {
+          cordova.exec(null, null, 'BackgroundMode', 'configure', [this.getDefaults(), false]);
+     }
 };
 
 /**
@@ -130,38 +136,28 @@ exports.setDefaults = function (overrides)
  *
  * @return [ Void ]
  */
-exports.configure = function (options)
-{
-    var settings = this.getSettings(),
-        defaults = this.getDefaults();
+exports.configure = function (options, success, failure) {
+     if (!options) return;
+     if (!this._isAndroid && !this._isIos) return;
 
-    if (!this._isAndroid)
-        return;
+     var merged = {};
+     exports._assign(merged, this.getDefaults());
+     exports._assign(merged, this.getSettings());
+     exports._assign(merged, options);
+     this._settings = merged;
 
-    if (!this._isActive)
-    {
-        console.log('BackgroundMode is not active, skipped...');
-        return;
-    }
-
-    this._mergeObjects(options, settings);
-    this._mergeObjects(options, defaults);
-    this._settings = options;
-
-    cordova.exec(null, null, 'BackgroundMode', 'configure', [options, true]);
+     cordova.exec(success || null, failure || null, 'BackgroundMode', 'configure', [merged, true]);
 };
 
 /**
- * Enable GPS-tracking in background (Android).
+ * Ask the WebView to keep running while paused (Android).
  *
  * @return [ Void ]
  */
-exports.disableWebViewOptimizations = function()
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'webview', []);
-    }
+exports.disableWebViewOptimizations = function () {
+     if (this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'webview', []);
+     }
 };
 
 /**
@@ -169,12 +165,10 @@ exports.disableWebViewOptimizations = function()
  *
  * @return [ Void ]
  */
-exports.disableBatteryOptimizations = function()
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'battery', []);
-    }
+exports.disableBatteryOptimizations = function () {
+     if (this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'battery', []);
+     }
 };
 
 /**
@@ -186,12 +180,10 @@ exports.disableBatteryOptimizations = function()
  *
  * @return [ Void ]
  */
-exports.openAppStartSettings = function (options)
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'appstart', [options]);
-    }
+exports.openAppStartSettings = function (options) {
+     if (this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'appstart', [options !== false]);
+     }
 };
 
 /**
@@ -199,12 +191,10 @@ exports.openAppStartSettings = function (options)
  *
  * @return [ Void ]
  */
-exports.moveToBackground = function()
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'background', []);
-    }
+exports.moveToBackground = function () {
+     if (this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'background', []);
+     }
 };
 
 /**
@@ -212,12 +202,10 @@ exports.moveToBackground = function()
  *
  * @return [ Void ]
  */
-exports.moveToForeground = function()
-{
-    if (this.isActive() && this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'foreground', []);
-    }
+exports.moveToForeground = function () {
+     if (this.isActive() && this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'foreground', []);
+     }
 };
 
 /**
@@ -225,12 +213,10 @@ exports.moveToForeground = function()
  *
  * @return [ Void ]
  */
-exports.excludeFromTaskList = function()
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'tasklist', []);
-    }
+exports.excludeFromTaskList = function () {
+     if (this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'tasklist', []);
+     }
 };
 
 /**
@@ -239,11 +225,14 @@ exports.excludeFromTaskList = function()
  *
  * @return [ Void ]
  */
-exports.overrideBackButton = function()
-{
-    document.addEventListener('backbutton', function() {
-        exports.moveToBackground();
-    }, false);
+exports.overrideBackButton = function () {
+     document.addEventListener(
+          'backbutton',
+          function () {
+               exports.moveToBackground();
+          },
+          false
+     );
 };
 
 /**
@@ -253,16 +242,12 @@ exports.overrideBackButton = function()
  *
  * @return [ Void ]
  */
-exports.isScreenOff = function (fn)
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(fn, null, 'BackgroundModeExt', 'dimmed', []);
-    }
-    else
-    {
-        fn(undefined);
-    }
+exports.isScreenOff = function (fn) {
+     if (this._isAndroid) {
+          cordova.exec(fn, null, 'BackgroundMode', 'dimmed', []);
+     } else {
+          fn(undefined);
+     }
 };
 
 /**
@@ -270,12 +255,10 @@ exports.isScreenOff = function (fn)
  *
  * @return [ Void ]
  */
-exports.wakeUp = function()
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'wakeup', []);
-    }
+exports.wakeUp = function () {
+     if (this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'wakeup', []);
+     }
 };
 
 /**
@@ -283,12 +266,10 @@ exports.wakeUp = function()
  *
  * @return [ Void ]
  */
-exports.unlock = function()
-{
-    if (this._isAndroid)
-    {
-        cordova.exec(null, null, 'BackgroundModeExt', 'unlock', []);
-    }
+exports.unlock = function () {
+     if (this._isAndroid) {
+          cordova.exec(null, null, 'BackgroundMode', 'unlock', []);
+     }
 };
 
 /**
@@ -296,9 +277,8 @@ exports.unlock = function()
  *
  * @return [ Boolean ]
  */
-exports.isEnabled = function()
-{
-    return this._isEnabled !== false;
+exports.isEnabled = function () {
+     return this._isEnabled === true;
 };
 
 /**
@@ -306,9 +286,8 @@ exports.isEnabled = function()
  *
  * @return [ Boolean ]
  */
-exports.isActive = function()
-{
-    return this._isActive !== false;
+exports.isActive = function () {
+     return this._isActive === true;
 };
 
 exports._listener = {};
@@ -321,21 +300,18 @@ exports._listener = {};
  *
  * @return [ Void ]
  */
-exports.fireEvent = function (event)
-{
-    var args     = Array.apply(null, arguments).slice(1),
-        listener = this._listener[event];
+exports.fireEvent = function (event) {
+     var args = Array.apply(null, arguments).slice(1),
+          listener = this._listener[event];
 
-    if (!listener)
-        return;
+     if (!listener) return;
 
-    for (var i = 0; i < listener.length; i++)
-    {
-        var fn    = listener[i][0],
-            scope = listener[i][1];
+     for (var i = 0; i < listener.length; i++) {
+          var fn = listener[i][0],
+               scope = listener[i][1];
 
-        fn.apply(scope, args);
-    }
+          fn.apply(scope, args);
+     }
 };
 
 /**
@@ -347,19 +323,16 @@ exports.fireEvent = function (event)
  *
  * @return [ Void ]
  */
-exports.on = function (event, callback, scope)
-{
-    if (typeof callback !== "function")
-        return;
+exports.on = function (event, callback, scope) {
+     if (typeof callback !== 'function') return;
 
-    if (!this._listener[event])
-    {
-        this._listener[event] = [];
-    }
+     if (!this._listener[event]) {
+          this._listener[event] = [];
+     }
 
-    var item = [callback, scope || window];
+     var item = [callback, scope || window];
 
-    this._listener[event].push(item);
+     this._listener[event].push(item);
 };
 
 /**
@@ -370,23 +343,19 @@ exports.on = function (event, callback, scope)
  *
  * @return [ Void ]
  */
-exports.un = function (event, callback)
-{
-    var listener = this._listener[event];
+exports.un = function (event, callback) {
+     var listener = this._listener[event];
 
-    if (!listener)
-        return;
+     if (!listener) return;
 
-    for (var i = 0; i < listener.length; i++)
-    {
-        var fn = listener[i][0];
+     for (var i = 0; i < listener.length; i++) {
+          var fn = listener[i][0];
 
-        if (fn == callback)
-        {
-            listener.splice(i, 1);
-            break;
-        }
-    }
+          if (fn == callback) {
+               listener.splice(i, 1);
+               break;
+          }
+     }
 };
 
 /**
@@ -408,16 +377,30 @@ exports._isActive = false;
  *
  * Default values of all available options.
  */
-exports._defaults =
-{
-    title:   'App is running in background',
-    text:    'Doing heavy tasks.',
-    bigText: false,
-    resume:  true,
-    silent:  false,
-    hidden:  true,
-    color:   undefined,
-    icon:    'icon'
+exports._defaults = {
+     title: 'App is running in background',
+     text: 'Doing heavy tasks.',
+     bigText: false,
+     resume: true,
+     silent: false,
+     hidden: true,
+     color: '',
+     icon: 'icon',
+};
+
+exports._assign = function (target, source) {
+     if (!source) return target;
+     for (var key in source) {
+          if (source.hasOwnProperty(key) && source[key] !== undefined) {
+               target[key] = source[key];
+          }
+     }
+     return target;
+};
+
+exports._applyState = function (state) {
+     this._isEnabled = !!(state && state.enabled);
+     this._isActive = !!(state && state.active);
 };
 
 /**
@@ -430,18 +413,15 @@ exports._defaults =
  *
  * @return [ Object ] Default values merged with custom values.
  */
-exports._mergeObjects = function (options, toMergeIn)
-{
-    for (var key in toMergeIn)
-    {
-        if (!options.hasOwnProperty(key))
-        {
-            options[key] = toMergeIn[key];
-            continue;
-        }
-    }
+exports._mergeObjects = function (options, toMergeIn) {
+     for (var key in toMergeIn) {
+          if (!options.hasOwnProperty(key)) {
+               options[key] = toMergeIn[key];
+               continue;
+          }
+     }
 
-    return options;
+     return options;
 };
 
 /**
@@ -454,13 +434,11 @@ exports._mergeObjects = function (options, toMergeIn)
  *
  * @return [ Void ]
  */
-exports._setActive = function(value)
-{
-    if (this._isActive == value)
-        return;
+exports._setActive = function (value) {
+     if (this._isActive == value) return;
 
-    this._isActive = value;
-    this._settings = value ? this._mergeObjects({}, this._defaults) : {};
+     this._isActive = value;
+     this._settings = value ? this._mergeObjects({}, this._defaults) : {};
 };
 
 /**
@@ -473,38 +451,38 @@ exports._setActive = function(value)
  *
  * @return [ Void ]
  */
-exports._pluginInitialize = function()
-{
-    this._isAndroid = device.platform.match(/^android|amazon/i) !== null;
-    this.setDefaults({});
+exports._pluginInitialize = function () {
+     this._isAndroid = device.platform.match(/^android|amazon/i) !== null;
+     this._isIos = device.platform === 'iOS';
+     this.setDefaults({});
 
-    if (device.platform == 'browser')
-    {
-        this.enable();
-        this._isEnabled = true;
-    }
+     if (device.platform == 'browser') {
+          this._isEnabled = true;
+          this._isActive = true;
+          return;
+     }
 
-    this._isActive  = this._isActive || device.platform == 'browser';
+     if (this._isAndroid || this._isIos) {
+          cordova.exec(function (state) {
+               exports._applyState(state);
+          }, null, 'BackgroundMode', 'getState', []);
+     }
 };
 
 // Called before 'deviceready' listener will be called
-channel.onCordovaReady.subscribe(function()
-{
-    channel.onCordovaInfoReady.subscribe(function() {
-        exports._pluginInitialize();
-    });
+channel.onCordovaReady.subscribe(function () {
+     channel.onCordovaInfoReady.subscribe(function () {
+          exports._pluginInitialize();
+     });
 });
 
 // Called after 'deviceready' event
-channel.deviceready.subscribe(function()
-{
-    if (exports.isEnabled())
-    {
-        exports.fireEvent('enable');
-    }
+channel.deviceready.subscribe(function () {
+     if (exports.isEnabled()) {
+          exports.fireEvent('enable');
+     }
 
-    if (exports.isActive())
-    {
-        exports.fireEvent('activate');
-    }
+     if (exports.isActive()) {
+          exports.fireEvent('activate');
+     }
 });

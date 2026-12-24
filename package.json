@@ -1,7 +1,7 @@
 {
      "name": "@globules-io/cordova-plugin-background-mode",
-     "version": "1.0.0",
-     "description": "Prevent Cordova apps from sleeping in background using foreground service + wake lock. Fully Android 16 (API 36) compatible.",
+     "version": "1.1.0",
+     "description": "Keep a Cordova app connected to a Bluetooth device in the background with a connectedDevice foreground service. Does not use location.",
      "cordova": {
           "id": "@globules-io/cordova-plugin-background-mode",
           "platforms": [
@@ -29,9 +29,9 @@
      },
      "homepage": "https://github.com/globules-io/cordova-plugin-background-mode#readme",
      "engines": {
-          "cordova": ">=9.0.0",
-          "cordova-android": ">=10.0.0",
-          "cordova-ios": ">=6.0.0"
+          "cordova": ">=10.0.0",
+          "cordova-android": ">=11.0.0",
+          "cordova-ios": ">=7.1.0"
      },
      "publishConfig": {
           "access": "public"

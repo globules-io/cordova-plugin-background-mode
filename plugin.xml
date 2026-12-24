@@ -1,34 +1,73 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
         id="@globules-io/cordova-plugin-background-mode"
-        version="1.0.0">
+        version="1.1.0">
     <name>BackgroundMode</name>
-    <description>Infinite background execution</description>
+    <description>Keep a Cordova app connected to a Bluetooth device in the background.</description>
     <license>Apache-2.0</license>
-    <keywords>background,foreground,wakelock,doze</keywords>
+    <keywords>background,foreground,wakelock,bluetooth</keywords>
     <engines>
         <engine name="cordova" version=">=10.0.0"/>
         <engine name="cordova-android" version=">=11.0.0"/>
+        <engine name="cordova-ios" version=">=7.1.0"/>
     </engines>
     <platform name="android">
+        <preference name="BackgroundModeSticky" default="false"/>
+
+        <!-- connectedDevice only. Do not add location permissions or foregroundServiceType="location". -->
         <config-file target="AndroidManifest.xml" parent="/manifest">
             <uses-permission android:name="android.permission.WAKE_LOCK"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
-            <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-        </config-file>     
-         <config-file parent="/*" target="res/xml/config.xml">			
-			<feature name="BackgroundMode">
-				<param name="android-package" value="io.globules.cordova.plugin.BackgroundMode" />
-			</feature>
-		</config-file>
-          
-          <source-file src="src/android/BackgroundMode.java" target-dir="src/io/globules/backgroundMode" />
-          <source-file src="src/android/ForegroundService.java" target-dir="src/io/globules/backgroundMode" />
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+            <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+            <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+        </config-file>
+
+        <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <service
+                android:name="io.globules.cordova.plugin.ForegroundService"
+                android:enabled="true"
+                android:exported="false"
+                android:stopWithTask="true"
+                android:foregroundServiceType="connectedDevice" />
+        </config-file>
+
+        <hook type="after_prepare" src="src/android/hooks/set_stop_with_task.js" />
+
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="BackgroundMode">
+                <param name="android-package" value="io.globules.cordova.plugin.BackgroundMode"/>
+            </feature>
+        </config-file>
+
+        <source-file src="src/android/BackgroundMode.java" target-dir="src/io/globules/cordova/plugin"/>
+        <source-file src="src/android/ForegroundService.java" target-dir="src/io/globules/cordova/plugin"/>
+    </platform>
+    <platform name="ios">
+        <config-file target="config.xml" parent="/*">
+            <feature name="BackgroundMode">
+                <param name="ios-package" value="BackgroundMode" />
+                <param name="onload" value="true" />
+            </feature>
+        </config-file>
+        <config-file target="*-Info.plist" parent="UIBackgroundModes">
+            <array>
+                <string>bluetooth-central</string>
+            </array>
+        </config-file>
+        <config-file target="*-Info.plist" parent="NSBluetoothAlwaysUsageDescription">
+            <string>This app uses Bluetooth to connect to heart rate monitors in the background.</string>
+        </config-file>
+        <config-file target="*-Info.plist" parent="NSBluetoothPeripheralUsageDescription">
+            <string>This app uses Bluetooth to connect to heart rate monitors.</string>
+        </config-file>
+        <framework src="CoreBluetooth.framework" />
+        <source-file src="src/ios/BackgroundMode.m" />
+        <header-file src="src/ios/BackgroundMode.h" />
     </platform>
     <js-module src="www/backgroundMode.js" name="BackgroundMode">
         <clobbers target="cordova.plugins.backgroundMode" />
     </js-module>
-
 </plugin>

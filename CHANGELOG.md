@@ -1,5 +1,13 @@
 ## ChangeLog
 
+#### Version 1.1.0 (24.12.2026)
+- Android stays connected with a `connectedDevice` foreground service. Location permissions and `foregroundServiceType="location"` are not used.
+- BLE sessions reconnect with backoff, survive a sticky process restart, and parse 8-bit and 16-bit heart-rate values.
+- `configure()` updates the running notification. `silent: true` keeps a required foreground notification and omits the heart-rate text.
+- Removed `FOREGROUND_SERVICE_SPECIAL_USE` and `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. Battery settings open only when the app asks.
+- iOS uses `bluetooth-central` state restoration. The silent-audio background mode is gone.
+- `start` and `stop` invoke their callbacks. The old `BackgroundModeExt` methods are registered on `BackgroundMode`.
+
 #### Version 0.7.12 (09.06.2025)
 - [bugfix:] Added stopSelf() when stop background mode
 
