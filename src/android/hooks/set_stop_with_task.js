@@ -16,16 +16,18 @@ module.exports = function (context) {
     let manifest = fs.readFileSync(manifestPath, 'utf8');
     const original = manifest;
 
-    manifest = removeDuplicateServices(manifest, serviceName);
-    manifest = setStopWithTask(manifest, serviceName, stopWithTask);
-
-    if (manifest === original) {
-        console.log('ForegroundService not in manifest — stopWithTask unchanged');
+    if (serviceSpans(manifest, serviceName).length === 0) {
+        console.warn('ForegroundService is missing from AndroidManifest.xml. Remove and re-add this plugin, then prepare again.');
         return;
     }
 
-    fs.writeFileSync(manifestPath, manifest, 'utf8');
-    console.log('ForegroundService android:stopWithTask set to ' + stopWithTask);
+    manifest = removeDuplicateServices(manifest, serviceName);
+    manifest = setStopWithTask(manifest, serviceName, stopWithTask);
+
+    if (manifest !== original) {
+        fs.writeFileSync(manifestPath, manifest, 'utf8');
+    }
+    console.log('ForegroundService android:stopWithTask is ' + stopWithTask);
 };
 
 function readSticky(xml) {
